@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <!-- PWA META TAGS -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="CriptoMatch">
+  <meta name="theme-color" content="#f7931a">
+  <meta name="description" content="Conecte entusiastas de cripto em todo o Brasil. Nascido no Sul de MG.">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" sizes="72x72" href="icons/icon-72.png">
+  <link rel="apple-touch-icon" sizes="144x144" href="icons/icon-144.png">
+  <link rel="apple-touch-icon" sizes="192x192" href="icons/icon-192.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/icon-96.png">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>CriptoMatch Brasil</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#080810; --surface:#0f0f1a; --card:#13131e; --border:#22223a;
+    --accent:#f7931a; --accent2:#00d4aa; --accent3:#7c3aed;
+    --gold:#ffd700; --green:#009c3b; --yellow:#ffdf00; --blue:#002776;
+    --text:#f0f0f5; --muted:#5a5a75; --danger:#ef4444; --success:#22c55e;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  body{background:#04040a;color:var(--text);font-family:'Syne',sans-serif;height:100dvh;display:flex;justify-content:center;align-items:center;overflow:hidden;}
+  .phone{width:390px;height:844px;background:var(--bg);border-radius:48px;border:1.5px solid var(--border);overflow:hidden;position:relative;display:flex;flex-direction:column;box-shadow:0 0 100px rgba(247,147,26,0.12);}
+  .statusbar{display:flex;justify-content:space-between;align-items:center;padding:14px 26px 0;font-family:'Space Mono',monospace;font-size:11px;color:var(--muted);flex-shrink:0;}
+  .screen{display:none;flex-direction:column;flex:1;overflow:hidden;}
+  .screen.active{display:flex;animation:fadeUp 0.28s ease;}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+  @keyframes blink{0%,100%{opacity:1;}50%{opacity:0;}}
+  @keyframes spin-slow{from{transform:rotate(0deg);}to{transform:rotate(360deg);}}
+  @keyframes pulse-glow{0%,100%{box-shadow:0 0 20px rgba(247,147,26,0.3);}50%{box-shadow:0 0 40px rgba(247,147,26,0.6);}}
+  @keyframes drift{from{transform:translate(0,0);}to{transform:translate(20px,30px);}}
+  @keyframes shimmer{0%{background-position:-200% 0;}100%{background-position:200% 0;}}
+  @keyframes flag-pulse{0%,100%{opacity:1;}50%{opacity:0.7;}}
+
+  /* ===== SPLASH ===== */
+  #splash{justify-content:center;align-items:center;gap:11px;background:radial-gradient(ellipse at 50% 25%,#1f1200 0%,var(--bg) 65%);position:relative;overflow:hidden;}
+  #splash::before{content:'';position:absolute;width:500px;height:500px;background:radial-gradient(circle,rgba(247,147,26,0.06),transparent 70%);top:-100px;left:-60px;animation:drift 8s ease-in-out infinite alternate;}
+  .logo-wrap{position:relative;width:105px;height:105px;display:flex;align-items:center;justify-content:center;}
+  .logo-ring-outer{position:absolute;inset:0;border-radius:50%;border:1.5px solid rgba(247,147,26,0.2);animation:spin-slow 10s linear infinite;}
+  .logo-ring-outer::before{content:'';position:absolute;top:-4px;left:50%;width:8px;height:8px;background:var(--accent);border-radius:50%;transform:translateX(-50%);}
+  .logo-inner{width:78px;height:78px;border-radius:50%;border:2px solid var(--accent);display:flex;align-items:center;justify-content:center;font-size:38px;background:radial-gradient(circle,#1f1200,#080810);animation:pulse-glow 2.5s ease-in-out infinite;}
+  #splash h1{font-size:32px;font-weight:800;letter-spacing:-1px;}
+  #splash h1 span{color:var(--accent);}
+
+  .br-badge{display:flex;align-items:center;gap:6px;background:rgba(0,156,59,0.1);border:1px solid rgba(0,156,59,0.3);border-radius:999px;padding:5px 14px;font-family:'Space Mono',monospace;font-size:10px;letter-spacing:1px;}
+  .br-flag{font-size:16px;animation:flag-pulse 2s infinite;}
+  .br-badge-text{background:linear-gradient(90deg,var(--green),var(--yellow),var(--accent));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;font-weight:700;}
+
+  .origin-badge{display:flex;align-items:center;gap:5px;background:rgba(247,147,26,0.08);border:1px solid rgba(247,147,26,0.2);border-radius:999px;padding:3px 12px;font-family:'Space Mono',monospace;font-size:9px;color:var(--accent);}
+  .origin-dot{width:6px;height:6px;background:var(--accent);border-radius:50%;animation:blink 1.5s infinite;}
+
+  #splash p{color:var(--muted);font-size:12px;text-align:center;max-width:245px;line-height:1.65;}
+  .stats-row{display:flex;gap:20px;}
+  .mini-stat{display:flex;flex-direction:column;align-items:center;gap:2px;}
+  .mini-stat span:first-child{font-family:'Space Mono',monospace;font-size:19px;font-weight:700;color:var(--accent);}
+  .mini-stat span:last-child{font-size:9.5px;color:var(--muted);}
+  .btn-start{background:var(--accent);color:#000;font-family:'Syne',sans-serif;font-weight:800;font-size:15px;border:none;border-radius:18px;padding:15px 46px;cursor:pointer;box-shadow:0 8px 32px rgba(247,147,26,0.35);transition:transform 0.12s;}
+  .btn-start:active{transform:scale(0.95);}
+  .tagline{font-size:9.5px;color:var(--muted);font-family:'Space Mono',monospace;letter-spacing:1px;}
+
+  /* ===== SHARED ===== */
+  .section-header{padding:12px 20px 8px;flex-shrink:0;}
+  .section-header h2{font-size:20px;font-weight:800;}
+  .section-header p{color:var(--muted);font-size:11px;margin-top:2px;font-family:'Space Mono',monospace;}
+  .icon-btn{width:36px;height:36px;border-radius:11px;background:var(--surface);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:16px;cursor:pointer;}
+  .icon-btn:active{background:var(--border);}
+
+  /* Premium banner */
+  .premium-banner{margin:0 16px 8px;background:linear-gradient(135deg,#1a0e00,#0d0820);border:1px solid rgba(255,215,0,0.35);border-radius:14px;padding:11px 13px;display:flex;align-items:center;gap:9px;cursor:pointer;flex-shrink:0;position:relative;overflow:hidden;}
+  .premium-banner::before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,215,0,0.06),transparent);background-size:200% 100%;animation:shimmer 2.5s infinite;}
+  .premium-crown{font-size:24px;}
+  .premium-txt h4{font-size:12px;font-weight:800;color:var(--gold);}
+  .premium-txt p{font-size:9.5px;color:var(--muted);margin-top:1px;}
+  .premium-cta{margin-left:auto;background:var(--gold);color:#000;font-family:'Syne',sans-serif;font-weight:800;font-size:9.5px;padding:5px 11px;border-radius:999px;white-space:nowrap;border:none;cursor:pointer;}
+
+  /* ===== SWIPE ===== */
+  #swipe{background:var(--bg);}
+  .swipe-header{display:flex;justify-content:space-between;align-items:center;padding:12px 20px 6px;flex-shrink:0;}
+  .swipe-header h2{font-size:20px;font-weight:800;}
+  .swipe-header h2 span{color:var(--accent);}
+  .header-right{display:flex;gap:7px;align-items:center;}
+  .premium-pill{background:linear-gradient(135deg,#3a2800,#1a1400);border:1px solid rgba(255,215,0,0.4);border-radius:999px;padding:4px 10px;font-family:'Space Mono',monospace;font-size:9px;color:var(--gold);cursor:pointer;display:flex;align-items:center;gap:4px;}
+
+  /* Region filter — 2 rows: Estados + Regiões */
+  .filter-area{flex-shrink:0;padding:0 0 6px;}
+  .filter-label{font-family:'Space Mono',monospace;font-size:8.5px;color:var(--muted);letter-spacing:1px;padding:0 20px 4px;}
+  .filter-row{display:flex;gap:7px;padding:0 20px 5px;overflow-x:auto;scrollbar-width:none;}
+  .filter-row::-webkit-scrollbar{display:none;}
+  .fpill{white-space:nowrap;font-family:'Space Mono',monospace;font-size:9px;padding:4px 10px;border-radius:999px;border:1px solid var(--border);color:var(--muted);cursor:pointer;transition:all 0.15s;flex-shrink:0;}
+  .fpill.active{background:rgba(247,147,26,0.12);border-color:rgba(247,147,26,0.4);color:var(--accent);}
+  .fpill.home{background:rgba(247,147,26,0.06);border-color:rgba(247,147,26,0.25);color:rgba(247,147,26,0.8);}
+  .fpill.br{background:rgba(0,156,59,0.08);border-color:rgba(0,156,59,0.25);color:#4caf7d;}
+
+  /* Cards */
+  .card-area{flex:1;position:relative;padding:0 18px;display:flex;align-items:center;justify-content:center;overflow:hidden;}
+  .profile-card{position:absolute;width:calc(100% - 36px);height:375px;border-radius:24px;overflow:hidden;cursor:grab;will-change:transform;user-select:none;}
+  .profile-card:active{cursor:grabbing;}
+  .card-bg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:88px;}
+  .card-overlay{position:absolute;inset:0;background:linear-gradient(to top,rgba(4,4,10,0.95) 0%,rgba(4,4,10,0.3) 55%,transparent 100%);}
+  .card-content{position:absolute;bottom:0;left:0;right:0;padding:15px;}
+  .card-name{font-size:22px;font-weight:800;}
+  .card-city{font-size:10.5px;color:rgba(255,255,255,0.55);font-family:'Space Mono',monospace;margin-top:1px;}
+  .card-badges{display:flex;gap:5px;margin-top:4px;flex-wrap:wrap;}
+  .cbadge{display:inline-block;font-family:'Space Mono',monospace;font-size:8.5px;padding:2px 8px;border-radius:999px;}
+  .cbadge-region{background:rgba(247,147,26,0.15);border:1px solid rgba(247,147,26,0.3);color:var(--accent);}
+  .cbadge-home{background:rgba(247,147,26,0.25);border:1px solid rgba(247,147,26,0.5);color:var(--accent);}
+  .cbadge-biz{background:rgba(255,215,0,0.12);border:1px solid rgba(255,215,0,0.35);color:var(--gold);}
+  .cbadge-state{background:rgba(0,156,59,0.12);border:1px solid rgba(0,156,59,0.3);color:#4caf7d;}
+  .card-tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:7px;}
+  .card-tag{background:rgba(255,255,255,0.1);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,0.12);font-size:9.5px;padding:3px 9px;border-radius:999px;font-family:'Space Mono',monospace;}
+  .card-tag.hot{background:rgba(247,147,26,0.2);border-color:rgba(247,147,26,0.4);color:var(--accent);}
+  .card-tag.defi{background:rgba(0,212,170,0.15);border-color:rgba(0,212,170,0.3);color:var(--accent2);}
+  .card-bio{font-size:10.5px;color:rgba(240,240,245,0.7);margin-top:5px;line-height:1.55;}
+  .like-indicator,.nope-indicator{position:absolute;top:20px;font-family:'Space Mono',monospace;font-size:18px;font-weight:700;padding:5px 12px;border-radius:8px;border:3px solid;opacity:0;pointer-events:none;z-index:10;transition:opacity 0.1s;}
+  .like-indicator{left:14px;color:var(--success);border-color:var(--success);transform:rotate(-15deg);}
+  .nope-indicator{right:14px;color:var(--danger);border-color:var(--danger);transform:rotate(15deg);}
+  .swipe-actions{display:flex;justify-content:center;align-items:center;gap:16px;padding:10px 20px 8px;flex-shrink:0;}
+  .action-btn{border:none;border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:20px;transition:transform 0.15s;}
+  .action-btn:active{transform:scale(0.88);}
+  .btn-nope{width:54px;height:54px;background:var(--surface);border:2px solid var(--danger);}
+  .btn-super{width:50px;height:50px;background:var(--surface);border:2px solid var(--accent2);}
+  .btn-like{width:64px;height:64px;background:var(--accent);box-shadow:0 0 28px rgba(247,147,26,0.45);}
+
+  /* ===== CHAT ===== */
+  #chat{background:var(--bg);}
+  .matches-row{display:flex;gap:9px;padding:0 20px 10px;overflow-x:auto;scrollbar-width:none;flex-shrink:0;}
+  .matches-row::-webkit-scrollbar{display:none;}
+  .match-avatar{display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;flex-shrink:0;}
+  .avatar-ring{width:50px;height:50px;border-radius:50%;border:2px solid var(--accent);padding:2px;position:relative;}
+  .avatar-img{width:100%;height:100%;border-radius:50%;background:var(--surface);display:flex;align-items:center;justify-content:center;font-size:20px;}
+  .online-dot{position:absolute;bottom:0;right:0;width:10px;height:10px;background:var(--success);border-radius:50%;border:2px solid var(--bg);}
+  .match-name{font-size:8.5px;color:var(--muted);font-family:'Space Mono',monospace;max-width:54px;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .chat-list{flex:1;overflow-y:auto;padding:0 20px;scrollbar-width:none;}
+  .chat-list::-webkit-scrollbar{display:none;}
+  .chat-item{display:flex;align-items:center;gap:11px;padding:10px 0;border-bottom:1px solid var(--border);cursor:pointer;transition:opacity 0.15s;}
+  .chat-item:active{opacity:0.65;}
+  .ci-avatar{font-size:23px;width:43px;height:43px;background:var(--surface);border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;position:relative;}
+  .ci-info{flex:1;min-width:0;}
+  .ci-top{display:flex;justify-content:space-between;align-items:center;}
+  .ci-name{font-weight:700;font-size:12.5px;}
+  .ci-loc{font-size:8.5px;color:var(--muted);font-family:'Space Mono',monospace;}
+  .ci-time{font-size:8.5px;color:var(--muted);font-family:'Space Mono',monospace;}
+  .ci-preview{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px;}
+  .unread{background:var(--accent);color:#000;font-size:8.5px;font-weight:700;min-width:16px;height:16px;border-radius:8px;display:flex;align-items:center;justify-content:center;padding:0 4px;font-family:'Space Mono',monospace;flex-shrink:0;}
+
+  /* ===== FEED ===== */
+  #feed{background:var(--bg);}
+  .feed-header{padding:12px 20px 8px;flex-shrink:0;display:flex;justify-content:space-between;align-items:center;}
+  .feed-header h2{font-size:20px;font-weight:800;}
+  .live-pill{background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.25);color:var(--danger);font-family:'Space Mono',monospace;font-size:8.5px;padding:4px 9px;border-radius:999px;display:flex;align-items:center;gap:4px;}
+  .live-dot{width:5px;height:5px;background:var(--danger);border-radius:50%;animation:blink 1s infinite;}
+  .feed-tabs{display:flex;padding:0 20px 6px;flex-shrink:0;border-bottom:1px solid var(--border);}
+  .feed-tab{flex:1;text-align:center;padding:6px 0;font-family:'Space Mono',monospace;font-size:9px;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;transition:all 0.2s;}
+  .feed-tab.active{color:var(--accent);border-bottom-color:var(--accent);}
+  .feed-scroll{flex:1;overflow-y:auto;padding:8px 20px;scrollbar-width:none;display:flex;flex-direction:column;gap:9px;}
+  .feed-scroll::-webkit-scrollbar{display:none;}
+
+  /* Ticker */
+  .ticker{background:var(--surface);border:1px solid var(--border);border-radius:13px;padding:10px 12px;display:flex;overflow-x:auto;scrollbar-width:none;flex-shrink:0;}
+  .ticker::-webkit-scrollbar{display:none;}
+  .tick-item{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:60px;padding:0 5px;border-right:1px solid var(--border);}
+  .tick-item:last-child{border-right:none;}
+  .tick-sym{font-family:'Space Mono',monospace;font-size:8.5px;color:var(--muted);}
+  .tick-val{font-family:'Space Mono',monospace;font-size:11.5px;font-weight:700;}
+  .tick-chg{font-family:'Space Mono',monospace;font-size:8.5px;}
+  .up{color:var(--success);}.down{color:var(--danger);}
+
+  /* BR Map card */
+  .br-map-card{background:linear-gradient(135deg,rgba(0,39,118,0.15),rgba(0,156,59,0.1));border:1px solid rgba(0,156,59,0.2);border-radius:15px;padding:13px;flex-shrink:0;}
+  .br-map-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;}
+  .br-map-title{font-size:12.5px;font-weight:700;}
+  .br-map-sub{font-size:9px;color:var(--muted);font-family:'Space Mono',monospace;}
+  .states-grid{display:flex;flex-wrap:wrap;gap:5px;}
+  .state-chip{font-family:'Space Mono',monospace;font-size:8.5px;padding:3px 9px;border-radius:999px;border:1px solid var(--border);color:var(--muted);cursor:pointer;transition:all 0.15s;display:flex;align-items:center;gap:3px;}
+  .state-chip.home-state{background:rgba(247,147,26,0.12);border-color:rgba(247,147,26,0.4);color:var(--accent);}
+  .state-chip.active-state{background:rgba(0,156,59,0.08);border-color:rgba(0,156,59,0.25);color:#4caf7d;}
+  .state-chip.hot-state{background:rgba(239,68,68,0.08);border-color:rgba(239,68,68,0.2);color:var(--danger);}
+
+  /* Post */
+  .post-card{background:var(--card);border:1px solid var(--border);border-radius:15px;padding:12px;flex-shrink:0;}
+  .post-header{display:flex;align-items:center;gap:8px;margin-bottom:7px;}
+  .post-av{font-size:19px;width:36px;height:36px;background:var(--surface);border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+  .post-author{font-size:12.5px;font-weight:700;}
+  .post-meta{font-size:8.5px;color:var(--muted);font-family:'Space Mono',monospace;}
+  .post-time{font-size:8.5px;color:var(--muted);font-family:'Space Mono',monospace;margin-left:auto;}
+  .post-text{font-size:12px;line-height:1.6;color:rgba(240,240,245,0.82);}
+  .post-actions{display:flex;gap:12px;margin-top:9px;padding-top:9px;border-top:1px solid var(--border);}
+  .post-act{display:flex;align-items:center;gap:4px;font-size:10px;color:var(--muted);cursor:pointer;font-family:'Space Mono',monospace;}
+  .post-act:active{color:var(--accent);}
+
+  /* Event card */
+  .event-card{background:linear-gradient(135deg,rgba(0,212,170,0.06),rgba(124,58,237,0.06));border:1px solid rgba(0,212,170,0.18);border-radius:15px;padding:12px;flex-shrink:0;}
+  .ev-label{font-family:'Space Mono',monospace;font-size:8.5px;color:var(--accent2);letter-spacing:1px;margin-bottom:5px;}
+  .ev-title{font-size:14px;font-weight:800;margin-bottom:3px;}
+  .ev-detail{font-size:10px;color:var(--muted);font-family:'Space Mono',monospace;}
+  .ev-row{display:flex;align-items:center;justify-content:space-between;margin-top:8px;}
+  .ev-price-free{font-family:'Space Mono',monospace;font-size:9px;color:var(--success);}
+  .ev-price-paid{font-family:'Space Mono',monospace;font-size:9px;color:var(--gold);}
+  .ev-join{background:var(--accent2);color:#000;border:none;border-radius:9px;padding:7px 16px;font-family:'Syne',sans-serif;font-weight:700;font-size:10.5px;cursor:pointer;}
+
+  /* Ad */
+  .ad-card{background:linear-gradient(135deg,#0d1a24,#071014);border:1px solid rgba(0,212,170,0.22);border-radius:15px;padding:11px 13px;display:flex;align-items:center;gap:11px;cursor:pointer;flex-shrink:0;position:relative;}
+  .ad-label{position:absolute;top:7px;right:9px;font-family:'Space Mono',monospace;font-size:7.5px;color:var(--muted);background:rgba(255,255,255,0.04);padding:2px 6px;border-radius:4px;}
+  .ad-logo{font-size:26px;width:44px;height:44px;border-radius:11px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+  .ad-txt h4{font-size:12.5px;font-weight:700;color:var(--accent2);}
+  .ad-txt p{font-size:10px;color:var(--muted);margin-top:2px;line-height:1.4;}
+  .ad-cta{margin-left:auto;background:var(--accent2);color:#000;font-family:'Syne',sans-serif;font-weight:700;font-size:9.5px;padding:6px 11px;border-radius:9px;border:none;cursor:pointer;flex-shrink:0;}
+
+  /* ===== PROFILE ===== */
+  #profile{background:var(--bg);overflow-y:auto;}
+  .profile-hero{background:linear-gradient(180deg,rgba(247,147,26,0.12) 0%,transparent 100%);padding:13px 20px 0;display:flex;flex-direction:column;align-items:center;gap:6px;flex-shrink:0;}
+  .prof-av{width:78px;height:78px;border-radius:50%;border:3px solid var(--accent);display:flex;align-items:center;justify-content:center;font-size:37px;background:var(--surface);}
+  .prof-name{font-size:20px;font-weight:800;}
+  .prof-city{font-size:10.5px;color:var(--muted);font-family:'Space Mono',monospace;}
+  .prof-home-tag{background:rgba(247,147,26,0.1);border:1px solid rgba(247,147,26,0.25);border-radius:999px;padding:3px 12px;font-family:'Space Mono',monospace;font-size:9px;color:var(--accent);}
+  .prof-stats{display:flex;gap:16px;margin-top:5px;}
+  .pstat{display:flex;flex-direction:column;align-items:center;gap:1px;}
+  .pstat-val{font-size:16px;font-weight:800;color:var(--accent);font-family:'Space Mono',monospace;}
+  .pstat-lbl{font-size:8.5px;color:var(--muted);}
+  .prof-section{padding:11px 20px;flex-shrink:0;}
+  .sec-title{font-size:9px;color:var(--muted);font-family:'Space Mono',monospace;letter-spacing:1.5px;margin-bottom:8px;text-transform:uppercase;}
+  .interests-wrap{display:flex;flex-wrap:wrap;gap:6px;}
+  .chip{background:var(--surface);border:1px solid var(--border);border-radius:9px;padding:6px 11px;font-size:10.5px;display:flex;align-items:center;gap:4px;cursor:pointer;transition:all 0.15s;}
+  .chip.on{border-color:var(--accent);background:rgba(247,147,26,0.1);color:var(--accent);}
+  .reach-section{padding:0 20px 11px;flex-shrink:0;}
+  .reach-grid{display:flex;flex-wrap:wrap;gap:5px;}
+  .reach-chip{font-family:'Space Mono',monospace;font-size:8.5px;padding:3px 9px;border-radius:999px;border:1px solid var(--border);color:var(--muted);cursor:pointer;transition:all 0.15s;}
+  .reach-chip.on{background:rgba(247,147,26,0.08);border-color:rgba(247,147,26,0.2);color:var(--accent);}
+  .reach-chip.br-on{background:rgba(0,156,59,0.08);border-color:rgba(0,156,59,0.2);color:#4caf7d;}
+  .bitchat-card{margin:0 20px 10px;background:linear-gradient(135deg,var(--surface),rgba(0,212,170,0.06));border:1px solid rgba(0,212,170,0.22);border-radius:15px;padding:12px;display:flex;align-items:center;gap:10px;cursor:pointer;flex-shrink:0;}
+  .bc-icon{font-size:27px;}
+  .bc-txt h3{font-size:12.5px;font-weight:700;color:var(--accent2);}
+  .bc-txt p{font-size:10px;color:var(--muted);margin-top:2px;line-height:1.45;}
+  .bc-arrow{margin-left:auto;font-size:15px;color:var(--accent2);}
+  .biz-cta{margin:0 20px 12px;background:linear-gradient(135deg,#1a1400,#0d0a00);border:1px solid rgba(255,215,0,0.28);border-radius:15px;padding:12px;flex-shrink:0;cursor:pointer;}
+  .biz-cta-header{display:flex;align-items:center;gap:8px;margin-bottom:5px;}
+  .biz-cta-header h4{font-size:12.5px;font-weight:700;color:var(--gold);}
+  .biz-cta p{font-size:10.5px;color:var(--muted);line-height:1.5;}
+  .biz-cta-btn{background:var(--gold);color:#000;border:none;border-radius:9px;padding:6px 15px;font-family:'Syne',sans-serif;font-weight:700;font-size:10.5px;cursor:pointer;margin-top:8px;}
+
+  /* ===== NAVBAR ===== */
+  .navbar{display:flex;justify-content:space-around;align-items:center;padding:9px 20px 20px;background:var(--surface);border-top:1px solid var(--border);flex-shrink:0;}
+  .nav-item{display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;color:var(--muted);font-size:9px;font-family:'Space Mono',monospace;padding:4px 10px;border-radius:12px;transition:all 0.18s;position:relative;}
+  .nav-item.active{color:var(--accent);background:rgba(247,147,26,0.08);}
+  .nav-icon{font-size:20px;}
+  .nav-badge{position:absolute;top:2px;right:6px;background:var(--danger);color:#fff;font-size:7.5px;width:13px;height:13px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'Space Mono',monospace;font-weight:700;}
+
+  /* TOAST */
+  .toast{position:absolute;top:68px;left:50%;transform:translateX(-50%) translateY(-10px);background:var(--success);color:#000;font-family:'Space Mono',monospace;font-size:10.5px;font-weight:700;padding:8px 16px;border-radius:999px;opacity:0;transition:all 0.28s;white-space:nowrap;pointer-events:none;z-index:150;}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+  /* PREMIUM MODAL */
+  .modal-overlay{position:absolute;inset:0;background:rgba(0,0,0,0.75);backdrop-filter:blur(6px);z-index:200;display:none;align-items:flex-end;justify-content:center;}
+  .modal-overlay.open{display:flex;animation:fadeUp 0.3s ease;}
+  .modal-sheet{background:var(--surface);border-radius:28px 28px 0 0;width:100%;padding:22px 22px 30px;border-top:1px solid var(--border);}
+  .modal-handle{width:38px;height:4px;background:var(--border);border-radius:2px;margin:0 auto 18px;}
+  .modal-title{font-size:20px;font-weight:800;text-align:center;}
+  .modal-title span{color:var(--gold);}
+  .modal-sub{font-size:10.5px;color:var(--muted);text-align:center;margin-top:3px;font-family:'Space Mono',monospace;}
+  .plan-cards{display:flex;gap:8px;margin:14px 0;}
+  .plan-card{flex:1;border-radius:14px;padding:12px 8px;text-align:center;border:1.5px solid var(--border);cursor:pointer;transition:all 0.2s;position:relative;}
+  .plan-card.selected{border-color:var(--gold);background:rgba(255,215,0,0.06);}
+  .plan-card.popular::before{content:'TOP';position:absolute;top:-9px;left:50%;transform:translateX(-50%);background:var(--gold);color:#000;font-family:'Space Mono',monospace;font-size:7.5px;font-weight:700;padding:2px 7px;border-radius:999px;white-space:nowrap;}
+  .plan-period{font-family:'Space Mono',monospace;font-size:8.5px;color:var(--muted);margin-bottom:3px;}
+  .plan-price{font-size:21px;font-weight:800;color:var(--gold);}
+  .plan-price span{font-size:10px;color:var(--muted);font-weight:400;}
+  .plan-save{font-family:'Space Mono',monospace;font-size:8.5px;color:var(--success);margin-top:2px;}
+  .premium-features{display:flex;flex-direction:column;gap:7px;margin-bottom:14px;}
+  .pf-item{display:flex;align-items:center;gap:9px;font-size:12px;}
+  .pf-icon{font-size:15px;width:26px;text-align:center;}
+  .pf-lock{margin-left:auto;font-size:10px;}
+  .pf-lock.free{color:var(--success);}
+  .pf-lock.paid{color:var(--gold);}
+  .btn-subscribe{width:100%;background:var(--gold);color:#000;font-family:'Syne',sans-serif;font-weight:800;font-size:14px;border:none;border-radius:15px;padding:14px;cursor:pointer;}
+  .modal-close{position:absolute;top:18px;right:18px;font-size:19px;cursor:pointer;color:var(--muted);background:none;border:none;}
+</style>
+
+  <!-- SERVICE WORKER REGISTRATION -->
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js')
+          .then(reg => console.log('[CriptoMatch] SW registrado:', reg.scope))
+          .catch(err => console.log('[CriptoMatch] SW falhou:', err));
+      });
+    }
+
+    // Banner de instalação PWA
+    let deferredPrompt;
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      // Mostrar banner customizado após 3 segundos
+      setTimeout(() => {
+        const banner = document.getElementById('installBanner');
+        if (banner) banner.style.display = 'flex';
+      }, 3000);
+    });
+
+    function installApp() {
+      const banner = document.getElementById('installBanner');
+      if (banner) banner.style.display = 'none';
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        deferredPrompt.userChoice.then(choice => {
+          if (choice.outcome === 'accepted') {
+            console.log('[CriptoMatch] App instalado!');
+          }
+          deferredPrompt = null;
+        });
+      }
+    }
+
+    function dismissInstall() {
+      const banner = document.getElementById('installBanner');
+      if (banner) banner.style.display = 'none';
+    }
+
+    // Detectar se já está instalado
+    window.addEventListener('appinstalled', () => {
+      console.log('[CriptoMatch] PWA instalado com sucesso!');
+      const banner = document.getElementById('installBanner');
+      if (banner) banner.style.display = 'none';
+    });
+  </script>
+</head>
+<body>
+  <!-- INSTALL BANNER -->
+  <div id="installBanner" style="display:none;position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:390px;background:#13131e;border-top:1px solid #22223a;border-radius:20px 20px 0 0;padding:16px 20px;z-index:9999;align-items:center;gap:12px;box-shadow:0 -8px 32px rgba(0,0,0,0.5);">
+    <div style="font-size:32px;">📲</div>
+    <div style="flex:1;">
+      <div style="font-family:'Syne',sans-serif;font-weight:800;font-size:14px;color:#f0f0f5;">Instalar CriptoMatch</div>
+      <div style="font-family:'Space Mono',monospace;font-size:10px;color:#5a5a75;margin-top:2px;">Adicionar à tela inicial · Funciona offline</div>
+    </div>
+    <button onclick="dismissInstall()" style="background:none;border:none;color:#5a5a75;font-size:18px;cursor:pointer;padding:4px;">✕</button>
+    <button onclick="installApp()" style="background:#f7931a;color:#000;border:none;border-radius:10px;padding:8px 16px;font-family:'Syne',sans-serif;font-weight:800;font-size:12px;cursor:pointer;white-space:nowrap;">Instalar ₿</button>
+  </div>
+
+<div class="phone">
+  <div class="statusbar"><span>9:41</span><span>▪▪▪ 🔋</span></div>
+
+  <!-- ===== SPLASH ===== -->
+  <div class="screen active" id="splash">
+    <div class="logo-wrap">
+      <div class="logo-ring-outer"></div>
+      <div class="logo-inner">₿</div>
+    </div>
+    <h1>Cripto<span>Match</span></h1>
+    <div class="br-badge"><span class="br-flag">🇧🇷</span><span class="br-badge-text">BRASIL INTEIRO</span></div>
+    <div class="origin-badge"><div class="origin-dot"></div>NASCIDO NO SUL DE MINAS · CRESCEU NO BRASIL</div>
+    <p>Da roça de café do Sul de MG para todo o país. Conecte entusiastas de cripto em qualquer cidade brasileira.</p>
+    <div class="stats-row">
+      <div class="mini-stat"><span>2.4k+</span><span>usuários</span></div>
+      <div class="mini-stat"><span>312</span><span>cidades</span></div>
+      <div class="mini-stat"><span>27</span><span>estados</span></div>
+    </div>
+    <button class="btn-start" onclick="goTo('swipe')">Entrar na rede ₿</button>
+    <div class="tagline">DO SUL DE MG PARA O BRASIL 🇧🇷</div>
+  </div>
+
+  <!-- ===== SWIPE ===== -->
+  <div class="screen" id="swipe">
+    <div class="swipe-header">
+      <h2>Cripto<span>Match</span></h2>
+      <div class="header-right">
+        <div class="premium-pill" onclick="openPremium()">👑 PRO</div>
+        <div class="icon-btn" onclick="goTo('feed')">📰</div>
+        <div class="icon-btn" onclick="goTo('profile')">⚙️</div>
+      </div>
+    </div>
+
+    <div class="premium-banner" onclick="openPremium()">
+      <div class="premium-crown">👑</div>
+      <div class="premium-txt">
+        <h4>Upgrade para PRO</h4>
+        <p>Veja quem curtiu · Matches BR ilimitados · Destaque regional</p>
+      </div>
+      <button class="premium-cta">Ver planos</button>
+    </div>
+
+    <!-- Filtros: Abrangência -->
+    <div class="filter-area">
+      <div class="filter-label">ABRANGÊNCIA</div>
+      <div class="filter-row">
+        <div class="fpill home active">☕ Sul de MG (base)</div>
+        <div class="fpill">🗺 Todo MG</div>
+        <div class="fpill br">🇧🇷 Brasil todo</div>
+        <div class="fpill">🏙 SP · RJ</div>
+        <div class="fpill">🌴 NE</div>
+        <div class="fpill">🌲 N · CO</div>
+        <div class="fpill">🌾 Sul</div>
+      </div>
+      <div class="filter-label">ESTADO</div>
+      <div class="filter-row">
+        <div class="fpill active">MG</div>
+        <div class="fpill">SP</div>
+        <div class="fpill">RJ</div>
+        <div class="fpill">RS</div>
+        <div class="fpill">SC</div>
+        <div class="fpill">PR</div>
+        <div class="fpill">BA</div>
+        <div class="fpill">CE</div>
+        <div class="fpill">PE</div>
+        <div class="fpill">GO</div>
+        <div class="fpill">DF</div>
+        <div class="fpill">AM</div>
+        <div class="fpill">PA</div>
+      </div>
+    </div>
+
+    <div class="card-area" id="cardArea">
+      <div class="toast" id="toast"></div>
+
+      <!-- Card 6 -->
+      <div class="profile-card" id="card6" style="transform:scale(0.85) translateY(32px);z-index:1;opacity:0.5;">
+        <div class="card-bg" style="background:linear-gradient(135deg,#1a000d,#0f0008);">🌴</div>
+        <div class="card-overlay"></div>
+        <div class="card-content">
+          <div class="card-name">Lucas Alencar</div>
+          <div class="card-city">📍 Fortaleza, CE</div>
+          <div class="card-badges"><span class="cbadge cbadge-state">NORDESTE</span></div>
+        </div>
+      </div>
+      <!-- Card 5 -->
+      <div class="profile-card" id="card5" style="transform:scale(0.88) translateY(26px);z-index:2;opacity:0.6;">
+        <div class="card-bg" style="background:linear-gradient(135deg,#001a0d,#000f08);">🌿</div>
+        <div class="card-overlay"></div>
+        <div class="card-content">
+          <div class="card-name">Thiago Souza</div>
+          <div class="card-city">📍 Porto Alegre, RS</div>
+          <div class="card-badges"><span class="cbadge cbadge-state">SUL DO BRASIL</span></div>
+        </div>
+      </div>
+      <!-- Card 4 -->
+      <div class="profile-card" id="card4" style="transform:scale(0.91) translateY(20px);z-index:3;opacity:0.7;">
+        <div class="card-bg" style="background:linear-gradient(135deg,#0a0014,#07000f);">🏢</div>
+        <div class="card-overlay"></div>
+        <div class="card-content">
+          <div class="card-name">CriptoHub SP</div>
+          <div class="card-city">📍 São Paulo, SP</div>
+          <div class="card-badges"><span class="cbadge cbadge-biz">🏆 EMPRESA PRO</span><span class="cbadge cbadge-state">SUDESTE</span></div>
+        </div>
+      </div>
+      <!-- Card 3 -->
+      <div class="profile-card" id="card3" style="transform:scale(0.94) translateY(14px);z-index:4;">
+        <div class="card-bg" style="background:linear-gradient(135deg,#120a00,#0a0600);">🦁</div>
+        <div class="card-overlay"></div>
+        <div class="card-content">
+          <div class="card-name">Carlos Mendes</div>
+          <div class="card-city">📍 Pouso Alegre, MG</div>
+          <div class="card-badges"><span class="cbadge cbadge-region">SUL DE MINAS</span></div>
+          <div class="card-tags"><span class="card-tag hot">DeFi</span><span class="card-tag defi">Yield Farm</span><span class="card-tag">Solana</span></div>
+        </div>
+      </div>
+      <!-- Card 2 -->
+      <div class="profile-card" id="card2" style="transform:scale(0.97) translateY(7px);z-index:5;">
+        <div class="card-bg" style="background:linear-gradient(135deg,#001a14,#000f0a);">🦊</div>
+        <div class="card-overlay"></div>
+        <div class="card-content">
+          <div class="card-name">Marina Costa</div>
+          <div class="card-city">📍 Belo Horizonte, MG</div>
+          <div class="card-badges"><span class="cbadge cbadge-region">METRO BH</span><span class="cbadge cbadge-state">MG</span></div>
+          <div class="card-tags"><span class="card-tag hot">NFTs</span><span class="card-tag">Ethereum</span><span class="card-tag defi">Polygon</span></div>
+          <div class="card-bio">Dev Web3 em BH. Conectando o ecossistema cripto BR ✊</div>
+        </div>
+      </div>
+      <!-- Card 1 — topo -->
+      <div class="profile-card" id="card1" style="z-index:6;">
+        <div class="like-indicator" id="likeInd">MATCH 🔥</div>
+        <div class="nope-indicator" id="nopeInd">PASS 👋</div>
+        <div class="card-bg" style="background:linear-gradient(135deg,#1a0e00,#0f0800);">🤠</div>
+        <div class="card-overlay"></div>
+        <div class="card-content">
+          <div class="card-name">Rafael Oliveira ✅</div>
+          <div class="card-city">📍 Varginha, MG · 2km</div>
+          <div class="card-badges">
+            <span class="cbadge cbadge-home">⭐ SUL DE MG · ORIGEM</span>
+          </div>
+          <div class="card-tags"><span class="card-tag hot">Bitcoin</span><span class="card-tag hot">Lightning ⚡</span><span class="card-tag">Mineração</span><span class="card-tag">Self-custody</span></div>
+          <div class="card-bio">Minerador desde 2017. Nó Lightning ativo em Varginha. Bora trocar ideia!</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="swipe-actions">
+      <button class="action-btn btn-nope" onclick="swipe('nope')">✕</button>
+      <button class="action-btn btn-like" onclick="swipe('like')">₿</button>
+      <button class="action-btn btn-super" onclick="swipe('super')">⭐</button>
+    </div>
+  </div>
+
+  <!-- ===== CHAT ===== -->
+  <div class="screen" id="chat">
+    <div class="section-header">
+      <h2>Mensagens</h2>
+      <p>6 matches · MG + Brasil 🇧🇷</p>
+    </div>
+    <!-- Unlock banner -->
+    <div style="margin:0 20px 8px;background:linear-gradient(135deg,#1a1400,#0d0a00);border:1px solid rgba(255,215,0,0.25);border-radius:13px;padding:10px 13px;display:flex;align-items:center;gap:9px;cursor:pointer;flex-shrink:0;" onclick="openPremium()">
+      <span style="font-size:19px">👁</span>
+      <div><div style="font-size:11.5px;font-weight:700;color:var(--gold)">+12 pessoas curtiram você</div><div style="font-size:9px;color:var(--muted);font-family:'Space Mono',monospace;">De SP, RJ, MG e mais · Upgrade PRO</div></div>
+      <div style="margin-left:auto;background:var(--gold);color:#000;font-family:'Syne',sans-serif;font-weight:700;font-size:9px;padding:4px 10px;border-radius:999px;">Ver</div>
+    </div>
+    <div class="matches-row">
+      <div class="match-avatar"><div class="avatar-ring"><div class="avatar-img">🤠</div><div class="online-dot"></div></div><span class="match-name">Rafael·VGH</span></div>
+      <div class="match-avatar"><div class="avatar-ring" style="border-color:var(--accent2)"><div class="avatar-img">🦊</div></div><span class="match-name">Marina·BH</span></div>
+      <div class="match-avatar"><div class="avatar-ring" style="border-color:var(--accent3)"><div class="avatar-img">🏢</div></div><span class="match-name">CriptoHub·SP</span></div>
+      <div class="match-avatar"><div class="avatar-ring" style="border-color:var(--gold)"><div class="avatar-img">🌿</div><div class="online-dot"></div></div><span class="match-name">Thiago·POA</span></div>
+      <div class="match-avatar"><div class="avatar-ring" style="border-color:#22c55e"><div class="avatar-img">🌴</div></div><span class="match-name">Lucas·FOR</span></div>
+      <div class="match-avatar"><div class="avatar-ring" style="border-color:var(--danger)"><div class="avatar-img">🦁</div><div class="online-dot"></div></div><span class="match-name">Carlos·PA</span></div>
+    </div>
+    <div class="chat-list">
+      <div class="chat-item"><div class="ci-avatar">🤠</div><div class="ci-info"><div class="ci-top"><div><div class="ci-name">Rafael Oliveira</div><div class="ci-loc">📍 Varginha · Sul MG ⭐</div></div><span class="ci-time">agora</span></div><div class="ci-preview">Cara, tá minerando? Nó Lightning ativo aqui! ⚡</div></div><div class="unread">3</div></div>
+      <div class="chat-item"><div class="ci-avatar" style="background:rgba(255,215,0,0.06);border:1px solid rgba(255,215,0,0.18);">🏢</div><div class="ci-info"><div class="ci-top"><div><div class="ci-name" style="color:var(--gold)">CriptoHub SP · PRO</div><div class="ci-loc">📍 São Paulo, SP</div></div><span class="ci-time">3min</span></div><div class="ci-preview">Parceria com comunidades de MG? Bora conversar!</div></div><div class="unread">2</div></div>
+      <div class="chat-item"><div class="ci-avatar">🦊</div><div class="ci-info"><div class="ci-top"><div><div class="ci-name">Marina Costa</div><div class="ci-loc">📍 Belo Horizonte · MG</div></div><span class="ci-time">22min</span></div><div class="ci-preview">Hackathon Web3 em BH + São Paulo em abril!</div></div><div class="unread">1</div></div>
+      <div class="chat-item"><div class="ci-avatar">🌿</div><div class="ci-info"><div class="ci-top"><div><div class="ci-name">Thiago Souza</div><div class="ci-loc">📍 Porto Alegre · RS</div></div><span class="ci-time">1h</span></div><div class="ci-preview">O Sul também é forte em cripto! Vamos conectar 🤝</div></div></div>
+      <div class="chat-item"><div class="ci-avatar">🌴</div><div class="ci-info"><div class="ci-top"><div><div class="ci-name">Lucas Alencar</div><div class="ci-loc">📍 Fortaleza · CE</div></div><span class="ci-time">2h</span></div><div class="ci-preview">NE tá crescendo muito em cripto! Meetup em FOR?</div></div></div>
+      <div class="chat-item"><div class="ci-avatar">🦁</div><div class="ci-info"><div class="ci-top"><div><div class="ci-name">Carlos Mendes</div><div class="ci-loc">📍 Pouso Alegre · Sul MG</div></div><span class="ci-time">4h</span></div><div class="ci-preview">Esse DeFi tá insano 🚀</div></div></div>
+    </div>
+  </div>
+
+  <!-- ===== FEED ===== -->
+  <div class="screen" id="feed">
+    <div class="feed-header">
+      <h2>Feed 🇧🇷</h2>
+      <div class="live-pill"><div class="live-dot"></div>AO VIVO</div>
+    </div>
+    <div class="feed-tabs">
+      <div class="feed-tab active">🇧🇷 Brasil</div>
+      <div class="feed-tab">☕ Sul MG</div>
+      <div class="feed-tab">📅 Eventos</div>
+      <div class="feed-tab">🏢 Empresas</div>
+    </div>
+    <div class="feed-scroll">
+
+      <!-- Ticker -->
+      <div class="ticker">
+        <div class="tick-item"><span class="tick-sym">BTC</span><span class="tick-val up">R$571k</span><span class="tick-chg up">+2.4%</span></div>
+        <div class="tick-item"><span class="tick-sym">ETH</span><span class="tick-val up">R$18.3k</span><span class="tick-chg up">+1.1%</span></div>
+        <div class="tick-item"><span class="tick-sym">SOL</span><span class="tick-val down">R$891</span><span class="tick-chg down">-0.8%</span></div>
+        <div class="tick-item"><span class="tick-sym">BNB</span><span class="tick-val up">R$2.8k</span><span class="tick-chg up">+0.5%</span></div>
+        <div class="tick-item"><span class="tick-sym">ADA</span><span class="tick-val up">R$2.15</span><span class="tick-chg up">+3.1%</span></div>
+        <div class="tick-item"><span class="tick-sym">MATIC</span><span class="tick-val up">R$4.20</span><span class="tick-chg up">+5.2%</span></div>
+      </div>
+
+      <!-- BR community map -->
+      <div class="br-map-card">
+        <div class="br-map-header">
+          <div><div class="br-map-title">🇧🇷 Comunidade Brasil</div><div class="br-map-sub">Usuários por estado · foco em MG</div></div>
+          <span style="font-size:20px">📍</span>
+        </div>
+        <div class="states-grid">
+          <div class="state-chip home-state">⭐ Sul MG · 312</div>
+          <div class="state-chip home-state">MG total · 584</div>
+          <div class="state-chip hot-state">SP · 498 🔥</div>
+          <div class="state-chip active-state">RJ · 201</div>
+          <div class="state-chip active-state">RS · 178</div>
+          <div class="state-chip active-state">SC · 134</div>
+          <div class="state-chip active-state">PR · 119</div>
+          <div class="state-chip active-state">BA · 88</div>
+          <div class="state-chip active-state">CE · 71</div>
+          <div class="state-chip active-state">DF · 64</div>
+          <div class="state-chip active-state">GO · 52</div>
+          <div class="state-chip">PE · 41</div>
+          <div class="state-chip">AM · 28</div>
+          <div class="state-chip">+ 14 estados</div>
+        </div>
+      </div>
+
+      <!-- AD patrocinado -->
+      <div class="ad-card" onclick="showToast('Abrindo Mercado Bitcoin...','#00d4aa')">
+        <div class="ad-label">PATROCINADO</div>
+        <div class="ad-logo" style="background:rgba(0,212,170,0.1);">💹</div>
+        <div class="ad-txt"><h4>Mercado Bitcoin</h4><p>A maior exchange do Brasil. 0% de taxa hoje para usuários CriptoMatch</p></div>
+        <button class="ad-cta">Abrir conta</button>
+      </div>
+
+      <!-- Evento nacional -->
+      <div class="event-card">
+        <div class="ev-label">📅 EVENTO NACIONAL · SÃO PAULO</div>
+        <div class="ev-title">Bitcoin Conference Brasil 2025</div>
+        <div class="ev-detail">🗓 Qui-Sex, 10-11 Abr · Expo Center Norte · SP</div>
+        <div class="ev-detail" style="margin-top:3px;">🎤 20+ palestrantes internacionais</div>
+        <div class="ev-row">
+          <div><div class="ev-price-free">ONLINE · GRÁTIS</div><div class="ev-price-paid">🏆 PRESENCIAL · R$199</div></div>
+          <button class="ev-join" onclick="showToast('Inscrito na Bitcoin Conf! 🚀','#7c3aed')">Inscrever →</button>
+        </div>
+      </div>
+
+      <!-- Post Sul MG destacado -->
+      <div class="post-card" style="border-color:rgba(247,147,26,0.25);background:rgba(247,147,26,0.02);">
+        <div style="display:flex;align-items:center;gap:5px;margin-bottom:7px;">
+          <span style="font-size:9px;font-family:'Space Mono',monospace;color:var(--accent);">⭐ DESTAQUE · SUL DE MINAS</span>
+        </div>
+        <div class="post-header"><div class="post-av">🤠</div><div><div class="post-author">Rafael Oliveira</div><div class="post-meta">📍 Varginha · #Lightning #SulMG</div></div><span class="post-time">15min</span></div>
+        <div class="post-text">Nó Lightning operacional em Varginha! 🇧🇷 O Sul de MG está liderando a adoção de Lightning no interior do Brasil. Quem mais na rede quer abrir canal? ⚡</div>
+        <div class="post-actions"><span class="post-act">🔥 94</span><span class="post-act">💬 31</span><span class="post-act">↗ Compartilhar</span></div>
+      </div>
+
+      <!-- AD Foxbit -->
+      <div class="ad-card" style="background:linear-gradient(135deg,#140d24,#0a0714);border-color:rgba(124,58,237,0.25);" onclick="showToast('Abrindo Foxbit...','#7c3aed')">
+        <div class="ad-label">PATROCINADO</div>
+        <div class="ad-logo" style="background:rgba(124,58,237,0.1);">🦊</div>
+        <div class="ad-txt"><h4 style="color:var(--accent3);">Foxbit Exchange</h4><p>R$50 de bônus exclusivo para usuários CriptoMatch Brasil</p></div>
+        <button class="ad-cta" style="background:var(--accent3);color:#fff;">Resgatar</button>
+      </div>
+
+      <!-- Evento Sul MG -->
+      <div class="event-card" style="border-color:rgba(247,147,26,0.22);">
+        <div class="ev-label" style="color:var(--accent);">📅 EVENTO LOCAL · VARGINHA, MG</div>
+        <div class="ev-title">Cripto Meetup Sul de MG</div>
+        <div class="ev-detail">🗓 Sáb, 01 Mar · 14h · Café Cultura · Varginha</div>
+        <div class="ev-row">
+          <div><div class="ev-price-free">✓ ENTRADA GRATUITA</div><div style="font-size:9px;color:var(--muted);font-family:'Space Mono',monospace;">+28 confirmados</div></div>
+          <button class="ev-join" style="background:var(--accent);" onclick="showToast('Confirmado no Meetup VGH! 🔥','#f7931a')">Confirmar</button>
+        </div>
+      </div>
+
+      <!-- Post nacional -->
+      <div class="post-card">
+        <div class="post-header"><div class="post-av">🌿</div><div><div class="post-author">Thiago Souza</div><div class="post-meta">📍 Porto Alegre · #RSCripto</div></div><span class="post-time">2h</span></div>
+        <div class="post-text">O CriptoMatch chegou no RS! Galera do Sul unindo com MG e SP. O Brasil cripto tá se conectando de verdade 🇧🇷🔥</div>
+        <div class="post-actions"><span class="post-act">🔥 113</span><span class="post-act">💬 42</span><span class="post-act">↗ Compartilhar</span></div>
+      </div>
+
+      <!-- Post empresa -->
+      <div class="post-card" style="border-color:rgba(255,215,0,0.18);background:rgba(255,215,0,0.015);">
+        <div class="post-header"><div class="post-av" style="background:rgba(255,215,0,0.06);">🏢</div><div><div class="post-author" style="color:var(--gold);">CriptoHub SP · PRO</div><div class="post-meta">📍 São Paulo · #Vagas #Web3</div></div><span class="post-time">4h</span></div>
+        <div class="post-text">🚨 Buscamos devs Web3 em todo o Brasil! Trabalho 100% remoto. Salário em cripto. Candidatos do interior de MG são bem-vindos — valorizamos a galera do Sul de MG 💛</div>
+        <div class="post-actions"><span class="post-act">🔥 208</span><span class="post-act">💬 87</span><span class="post-act">↗ Compartilhar</span></div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ===== PROFILE ===== -->
+  <div class="screen" id="profile">
+    <div class="profile-hero">
+      <div class="prof-av">🤖</div>
+      <div class="prof-name">Seu Perfil</div>
+      <div class="prof-city">📍 Varginha, MG</div>
+      <div class="prof-home-tag">⭐ ORIGEM: SUL DE MINAS · ALCANCE: BRASIL 🇧🇷</div>
+      <div class="prof-stats">
+        <div class="pstat"><span class="pstat-val">16</span><span class="pstat-lbl">Matches</span></div>
+        <div class="pstat"><span class="pstat-val">5</span><span class="pstat-lbl">Eventos</span></div>
+        <div class="pstat"><span class="pstat-val">12</span><span class="pstat-lbl">Estados</span></div>
+        <div class="pstat"><span class="pstat-val">312</span><span class="pstat-lbl">Cidades</span></div>
+      </div>
+    </div>
+
+    <div style="margin:10px 20px 0;background:linear-gradient(135deg,#1a1400,#0d0a00);border:1px solid rgba(255,215,0,0.28);border-radius:13px;padding:11px 13px;display:flex;align-items:center;gap:9px;cursor:pointer;flex-shrink:0;" onclick="openPremium()">
+      <span style="font-size:20px">👑</span>
+      <div><div style="font-size:12px;font-weight:700;color:var(--gold)">Plano Gratuito · 5 matches/dia</div><div style="font-size:9px;color:var(--muted);margin-top:1px;font-family:'Space Mono',monospace;">Alcance limitado a MG · Upgrade para Brasil todo</div></div>
+      <div style="margin-left:auto;background:var(--gold);color:#000;font-family:'Syne',sans-serif;font-weight:700;font-size:9px;padding:4px 10px;border-radius:999px;">PRO</div>
+    </div>
+
+    <div class="prof-section">
+      <div class="sec-title">Seus interesses</div>
+      <div class="interests-wrap">
+        <div class="chip on">₿ Bitcoin</div><div class="chip on">⚡ Lightning</div><div class="chip">🦄 DeFi</div>
+        <div class="chip on">⛏ Mineração</div><div class="chip">🖼 NFTs</div><div class="chip">🔮 Web3</div>
+        <div class="chip on">🔐 Self-Custody</div><div class="chip">📊 Trading</div><div class="chip">⛓ Layer 2</div>
+      </div>
+    </div>
+
+    <div class="reach-section">
+      <div class="sec-title">Seu alcance geográfico</div>
+      <div class="reach-grid">
+        <div class="reach-chip on">⭐ Sul de MG (base)</div>
+        <div class="reach-chip on">🗺 Todo MG</div>
+        <div class="reach-chip br-on">🏙 São Paulo</div>
+        <div class="reach-chip br-on">🌊 Rio de Janeiro</div>
+        <div class="reach-chip">🌾 Sul do Brasil</div>
+        <div class="reach-chip">🌴 Nordeste</div>
+        <div class="reach-chip">🌲 Norte</div>
+        <div class="reach-chip">🏜 Centro-Oeste</div>
+        <div class="reach-chip br-on">🇧🇷 Brasil todo</div>
+      </div>
+    </div>
+
+    <div class="bitchat-card" onclick="showToast('Abrindo Bitchat BR...','#00d4aa')">
+      <div class="bc-icon">📡</div>
+      <div class="bc-txt"><h3>Bitchat · Rede Brasil</h3><p>Chat p2p descentralizado. 2.4k+ membros em todo o Brasil</p></div>
+      <div class="bc-arrow">→</div>
+    </div>
+
+    <div class="biz-cta" onclick="showToast('Em breve: Perfis Empresariais!','#ffd700')">
+      <div class="biz-cta-header"><span style="font-size:20px">🏢</span><h4>Perfil Empresarial PRO</h4></div>
+      <p>Seu negócio no maior hub cripto do Brasil. Nascido em MG, presente em todo o país. Acesse 2.4k+ entusiastas qualificados.</p>
+      <button class="biz-cta-btn">Cadastrar empresa →</button>
+    </div>
+  </div>
+
+  <!-- NAVBAR -->
+  <div class="navbar" id="navbar" style="display:none;">
+    <div class="nav-item active" id="nav-swipe" onclick="goTo('swipe')"><div class="nav-icon">🔥</div><span>Match</span></div>
+    <div class="nav-item" id="nav-chat" onclick="goTo('chat')"><div class="nav-icon">💬</div><div class="nav-badge">5</div><span>Chat</span></div>
+    <div class="nav-item" id="nav-feed" onclick="goTo('feed')"><div class="nav-icon">📰</div><span>Feed</span></div>
+    <div class="nav-item" id="nav-profile" onclick="goTo('profile')"><div class="nav-icon">👤</div><span>Perfil</span></div>
+  </div>
+
+  <!-- PREMIUM MODAL -->
+  <div class="modal-overlay" id="premiumModal">
+    <div class="modal-sheet">
+      <button class="modal-close" onclick="closePremium()">✕</button>
+      <div class="modal-handle"></div>
+      <div class="modal-title">Cripto<span>Match</span> 👑 PRO</div>
+      <div class="modal-sub">ALCANCE TODO O BRASIL · NASCIDO NO SUL DE MG</div>
+      <div class="plan-cards">
+        <div class="plan-card" id="plan1" onclick="selectPlan(1)">
+          <div class="plan-period">MENSAL</div>
+          <div class="plan-price">R$29<span>/mês</span></div>
+          <div class="plan-save">&nbsp;</div>
+        </div>
+        <div class="plan-card popular selected" id="plan2" onclick="selectPlan(2)">
+          <div class="plan-period">TRIMESTRAL</div>
+          <div class="plan-price">R$19<span>/mês</span></div>
+          <div class="plan-save">economia de 34%</div>
+        </div>
+        <div class="plan-card" id="plan3" onclick="selectPlan(3)">
+          <div class="plan-period">ANUAL</div>
+          <div class="plan-price">R$12<span>/mês</span></div>
+          <div class="plan-save">economia de 59%</div>
+        </div>
+      </div>
+      <div class="premium-features">
+        <div class="pf-item"><span class="pf-icon">🇧🇷</span><span>Matches em todo o Brasil</span><span class="pf-lock paid">PRO</span></div>
+        <div class="pf-item"><span class="pf-icon">👁</span><span>Ver quem curtiu você</span><span class="pf-lock paid">PRO</span></div>
+        <div class="pf-item"><span class="pf-icon">⭐</span><span>Super Matches ilimitados</span><span class="pf-lock paid">PRO</span></div>
+        <div class="pf-item"><span class="pf-icon">📍</span><span>Destaque em qualquer região BR</span><span class="pf-lock paid">PRO</span></div>
+        <div class="pf-item"><span class="pf-icon">🚫</span><span>Sem anúncios no feed</span><span class="pf-lock paid">PRO</span></div>
+        <div class="pf-item"><span class="pf-icon">🗺</span><span>Grátis: apenas Sul MG + MG</span><span class="pf-lock free">GRÁTIS</span></div>
+      </div>
+      <button class="btn-subscribe" onclick="showToast('PRO ativado! Brasil desbloqueado 🇧🇷','#ffd700');closePremium()">
+        Assinar PRO · R$19/mês
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+function goTo(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  const n=document.getElementById('nav-'+id);if(n)n.classList.add('active');
+  document.getElementById('navbar').style.display=id==='splash'?'none':'flex';
+}
+function showToast(msg,color='#22c55e'){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.style.background=color;
+  t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2800);
+}
+function openPremium(){document.getElementById('premiumModal').classList.add('open');}
+function closePremium(){document.getElementById('premiumModal').classList.remove('open');}
+function selectPlan(n){
+  document.querySelectorAll('.plan-card').forEach(c=>c.classList.remove('selected'));
+  document.getElementById('plan'+n).classList.add('selected');
+  const p=['R$29/mês','R$19/mês','R$12/mês'];
+  document.querySelector('.btn-subscribe').textContent=`Assinar PRO · ${p[n-1]}`;
+}
+
+// SWIPE
+const CARDS=['card1','card2','card3','card4','card5','card6'];
+const NAMES=['Rafael Oliveira','Marina Costa','Carlos Mendes','CriptoHub SP','Thiago Souza','Lucas Alencar'];
+const CITIES=['Varginha/MG','Belo Horizonte/MG','Pouso Alegre/MG','São Paulo/SP','Porto Alegre/RS','Fortaleza/CE'];
+let ci=0,startX=0,curX=0,dragging=false;
+function getTop(){return document.getElementById(CARDS[ci%CARDS.length]);}
+function updateStack(){
+  CARDS.forEach((id,i)=>{
+    const el=document.getElementById(id);if(!el)return;
+    const rel=((i-ci)%CARDS.length+CARDS.length)%CARDS.length;
+    const cfgs=[
+      {t:'scale(1) translateY(0)',z:6,o:'1'},
+      {t:'scale(0.97) translateY(7px)',z:5,o:'1'},
+      {t:'scale(0.94) translateY(14px)',z:4,o:'1'},
+      {t:'scale(0.91) translateY(20px)',z:3,o:'0.7'},
+      {t:'scale(0.88) translateY(26px)',z:2,o:'0.6'},
+      {t:'scale(0.85) translateY(32px)',z:1,o:'0.5'},
+    ];
+    const c=cfgs[rel]||cfgs[5];
+    el.style.transition='transform 0.35s,opacity 0.35s';
+    el.style.transform=c.t;el.style.zIndex=c.z;el.style.opacity=c.o;
+  });
+}
+function swipe(dir){
+  const card=getTop();if(!card)return;
+  const tx=dir!=='nope'?500:-500,rot=dir!=='nope'?20:-20;
+  card.style.transition='transform 0.45s ease,opacity 0.45s';
+  card.style.transform=`translateX(${tx}px) rotate(${rot}deg)`;
+  card.style.opacity='0';
+  const nm=NAMES[ci%NAMES.length],ct=CITIES[ci%NAMES.length];
+  if(dir==='like')showToast(`Match com ${nm} em ${ct}! 🔥`,'#f7931a');
+  if(dir==='super')showToast(`⭐ Super Match com ${nm}!`,'#00d4aa');
+  document.getElementById('likeInd').style.opacity='0';
+  document.getElementById('nopeInd').style.opacity='0';
+  setTimeout(()=>{card.style.transition='none';card.style.opacity='1';ci++;updateStack();},420);
+}
+const area=document.getElementById('cardArea');
+area.addEventListener('pointerdown',e=>{dragging=true;startX=e.clientX;});
+window.addEventListener('pointermove',e=>{
+  if(!dragging)return;curX=e.clientX-startX;
+  const card=getTop();if(!card)return;
+  card.style.transition='none';card.style.transform=`translateX(${curX}px) rotate(${curX*0.07}deg)`;
+  const like=document.getElementById('likeInd'),nope=document.getElementById('nopeInd');
+  if(curX>50){like.style.opacity=Math.min(1,(curX-50)/80);nope.style.opacity=0;}
+  else if(curX<-50){nope.style.opacity=Math.min(1,(-curX-50)/80);like.style.opacity=0;}
+  else{like.style.opacity=0;nope.style.opacity=0;}
+});
+window.addEventListener('pointerup',()=>{
+  if(!dragging)return;dragging=false;
+  if(curX>100)swipe('like');
+  else if(curX<-100)swipe('nope');
+  else{const card=getTop();if(card){card.style.transition='transform 0.3s';card.style.transform='';}document.getElementById('likeInd').style.opacity='0';document.getElementById('nopeInd').style.opacity='0';}
+  curX=0;
+});
+document.querySelectorAll('.chip').forEach(c=>c.addEventListener('click',()=>c.classList.toggle('on')));
+document.querySelectorAll('.reach-chip').forEach(c=>c.addEventListener('click',()=>{c.classList.toggle('on');c.classList.toggle('br-on');}));
+document.querySelectorAll('.fpill').forEach(p=>p.addEventListener('click',()=>{const row=p.parentElement;row.querySelectorAll('.fpill').forEach(x=>x.classList.remove('active'));p.classList.add('active');}));
+document.querySelectorAll('.feed-tab').forEach(t=>t.addEventListener('click',()=>{document.querySelectorAll('.feed-tab').forEach(x=>x.classList.remove('active'));t.classList.add('active');}));
+document.querySelectorAll('.state-chip').forEach(c=>c.addEventListener('click',()=>c.classList.toggle('active-state')));
+document.getElementById('premiumModal').addEventListener('click',function(e){if(e.target===this)closePremium();});
+</script>
+</body>
+</html>
